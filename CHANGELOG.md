@@ -6,6 +6,14 @@ Found something off? [Open an issue](https://github.com/JenZiMiBruh/nfl-history-
 
 ---
 
+## v1.28.3 · Nov 28, 2026
+
+**Start a new league to get this update.**
+
+- Rosters through week 11: trades, signings, injuries and stats.
+- Fixed: duplicate players (for example two Vince Ferragamos) are now one player.
+- Fixed: an injured starter's backup is no longer rated far too high (Tommy DeVito).
+
 ## v1.28.2 · Nov 17, 2026
 
 **Start a new league to get this update.**
