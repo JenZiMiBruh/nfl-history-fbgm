@@ -61,6 +61,10 @@ const probs = {}; let built = 0;
 const bad = (k, s) => { (probs[k] = probs[k] || []).push(s); };
 const weeklyOf = s => { const f = path.join(SITE, 'weekly', s + '.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : undefined; };
 const byPid = new Map(m.players.map(p => [p.pid, p]));
+// The same player in the file twice (same name, position and college, careers that meet): players saw "many Vince
+// Ferragamos". src/merge_ghost_players.js joins them; fix_history.js no longer makes them from filler seasons.
+{ const mg = path.join(ROOT, 'src/merge_ghost_players.js');
+  if (fs.existsSync(mg)) for (const [c, r] of require(mg).findCopies(m.players)) { const p = byPid.get(c); bad('same player in the file twice', `${p.firstName} ${p.lastName} (${p.pos}) pids ${r} and ${c}`); } }
 const at = (v, season) => Array.isArray(v) ? [...v].reverse().find(x => x.start == null || x.start <= season)?.value : v;
 const posOf = p => (p.ratings.at(-1) || {}).pos;
 // Football GM's own file-format check (the upload warning), when a built game is around: the repo's football-gm, or
