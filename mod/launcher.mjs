@@ -62,10 +62,32 @@ const run = (cmd, args, opts = {}) => {
   log(`$ ${cmd} ${args.join(' ')}`);
   // corepack is a .cmd script on Windows, so it goes through cmd /c (its arguments never contain spaces)
   if (WIN && opts.shell) [cmd, args] = ['cmd', ['/c', cmd, ...args]];
-  const out = execFileSync(cmd, args, { cwd: opts.cwd || DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 });
+  let out;
+  try { out = execFileSync(cmd, args, { cwd: opts.cwd || DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }); } catch (e) {
+    // say why: "Command failed: git checkout" alone gave no reason in player reports
+    const why = String(e.stderr || '').trim().split(/\r?\n/).filter(Boolean).slice(-3).join(' / ');
+    if (why) { log(why); e.message += ' (' + why + ')'; }
+    throw e;
+  }
   if (out) log(out.trim());
   return out;
 };
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+// Copy a folder over another, file by file. fs.cpSync is native code that can crash the whole launcher (Windows code
+// 0xC0000409) on drives that refuse some file operations, like a non-NTFS D: drive; this uses plain file copies.
+function copyTree(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    const a = path.join(from, e.name), b = path.join(to, e.name);
+    if (e.isDirectory()) copyTree(a, b);
+    else {
+      try { fs.copyFileSync(a, b); } catch (err) {
+        // a read-only leftover: clear it and try once more
+        try { fs.chmodSync(b, 0o666); fs.copyFileSync(a, b); } catch { throw new Error('could not copy ' + b + ': ' + err.message); }
+      }
+    }
+  }
+}
 const newer = (a, b) => { // is version a newer than b? ("v1.10" > "1.9")
   const pa = String(a).replace(/^v/, '').split('.').map(Number), pb = String(b).replace(/^v/, '').split('.').map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
@@ -145,7 +167,12 @@ async function checkForUpdate(current, force = false) {
     const exe = path.join(DIR, 'NFL History.exe');
     try {
       fs.copyFileSync(newExe, exe + '.new');
-      if (fs.existsSync(exe)) { fs.rmSync(exe + '.old', { force: true }); fs.renameSync(exe, exe + '.old'); }
+      if (fs.existsSync(exe)) {
+        // .old is the running app itself after a second update in one session (it can't be deleted): use a new name
+        let old = exe + '.old';
+        try { fs.rmSync(old, { force: true }); } catch { old = exe + '.old-' + Date.now(); }
+        fs.renameSync(exe, old);
+      }
       fs.renameSync(exe + '.new', exe);
     } catch (e) {
       log('could not update the app: ' + e.message);
@@ -154,7 +181,9 @@ async function checkForUpdate(current, force = false) {
     }
     fs.rmSync(newExe, { force: true }); // already handled: keep it out of the copy below
   }
-  fs.cpSync(out, DIR, { recursive: true, force: true });
+  log('copying the update into ' + DIR);
+  copyTree(out, DIR);
+  log('update copied');
   fs.rmSync(tmp, { recursive: true, force: true });
   return rel;
 }
@@ -218,7 +247,15 @@ function install(cfg) {
     say('Updating Football GM source...');
     run('git', ['fetch', '-q', 'origin'], { cwd: GAME });
   }
-  run('git', ['checkout', '-q', '-f', cfg.base], { cwd: GAME });
+  // Right after the game is stopped, Windows can still hold some of its files for a moment (or antivirus scans them),
+  // and the checkout fails on a locked file: wait and try again a few times
+  for (let i = 1; ; i++) {
+    try { run('git', ['checkout', '-q', '-f', cfg.base], { cwd: GAME }); break; } catch (e) {
+      if (i >= 5) throw e;
+      log(`checkout failed (try ${i} of 5), waiting ${i * 2} s`);
+      sleep(i * 2000);
+    }
+  }
   // OneDrive (and some antivirus) can hold a folder open so Windows won't delete it even after git emptied it. An empty
   // leftover folder doesn't hurt the install, so only a failure that isn't just "failed to remove" stops it
   try { run('git', ['clean', '-q', '-fd', '-e', 'node_modules'], { cwd: GAME }); } catch (e) {
@@ -233,7 +270,7 @@ function install(cfg) {
   run('git', ['apply', '--whitespace=nowarn', path.join(MOD, 'nfl-history-mod.patch')], { cwd: GAME });
   // The picker's script, the master file (any season, loaded on its own) and the week-by-week games (mid-season starts)
   fs.mkdirSync(path.join(GAME, 'public', 'football', 'nfl'), { recursive: true });
-  fs.cpSync(path.join(MOD, 'public', 'nfl'), path.join(GAME, 'public', 'football', 'nfl'), { recursive: true, force: true });
+  copyTree(path.join(MOD, 'public', 'nfl'), path.join(GAME, 'public', 'football', 'nfl'));
   // The game's What's new, update notice and alpha card need these two. The release zip has them in mod/public/nfl;
   // a copy run straight from the GitHub folder doesn't, and without them none of that shows up.
   const NFLPUB = path.join(GAME, 'public', 'football', 'nfl');

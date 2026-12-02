@@ -43,7 +43,8 @@ static class App {
     Application.SetCompatibleTextRenderingDefault(false);
     Root = Path.GetDirectoryName(Application.ExecutablePath);
     Background = args.Contains("--background");
-    try { File.Delete(Path.Combine(Root, "NFL History.exe.old")); } catch { } // left behind by an update
+    // left behind by an update (.old, or .old-<time> when a second update in one session couldn't reuse the name)
+    foreach (var old in Directory.GetFiles(Root, "NFL History.exe.old*")) { try { File.Delete(old); } catch { } }
     bool first;
     using (var one = new Mutex(true, "NFLHistoryMod_App", out first)) {
       if (!first) {
@@ -164,8 +165,15 @@ static class App {
     var unpacked = Path.Combine(Root, "node-" + NODEVER + "-win-x64");
     try { if (Directory.Exists(unpacked)) Directory.Delete(unpacked, true); } catch { }
     var tar = Path.Combine(Environment.SystemDirectory, "tar.exe");
-    if (!File.Exists(tar) || RunHidden(tar, "-xf \"" + zip + "\" -C \"" + Root + "\"", 600000) != 0)
-      System.IO.Compression.ZipFile.ExtractToDirectory(zip, Root);
+    // -m: don't set file dates. Some drives (an exFAT or other non-NTFS D: drive) refuse them, and tar then reports a
+    // failure even though every file was written. If tar still fails, start over with an empty folder: the .NET unzip
+    // stops at the first file that already exists.
+    if (!File.Exists(tar) || RunHidden(tar, "-xmf \"" + zip + "\" -C \"" + Root + "\"", 600000) != 0) {
+      if (!File.Exists(Path.Combine(unpacked, "node.exe"))) {
+        try { if (Directory.Exists(unpacked)) Directory.Delete(unpacked, true); } catch { }
+        System.IO.Compression.ZipFile.ExtractToDirectory(zip, Root);
+      }
+    }
     Directory.Move(unpacked, NodeDir);
     try { File.Delete(zip); } catch { }
   }
