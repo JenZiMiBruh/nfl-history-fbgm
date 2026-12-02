@@ -6,6 +6,16 @@ Found something off? [Open an issue](https://github.com/JenZiMiBruh/nfl-history-
 
 ---
 
+## v1.28.4 · Dec 1, 2026
+
+**Start a new league to get this update.**
+
+- Rosters through week 12: trades, signings, injuries and stats.
+- Fixed: installing on a second drive (like D:) no longer stops at "Unpacking Node.js".
+- Fixed: updating or switching to the Live Football alpha on a second drive no longer closes NFL History with "The game stopped (code -1073740791)".
+- Fixed: switching to the alpha no longer fails with "git checkout" when Windows is still holding the game's files; it waits and tries again.
+- Fixed: J.K. Dobbins is no longer out for the season after his one-game suspension.
+
 ## v1.28.3 · Nov 28, 2026
 
 **Start a new league to get this update.**
