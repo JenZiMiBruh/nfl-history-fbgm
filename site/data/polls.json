@@ -1,7 +1,24 @@
 {
   "note": "Fan polls for the site (assets/vote.js) and the mod's What's new screen. inGame: the poll the game shows. Votes are counted at GoatCounter under /vote/<id>/<option>, so keep ids stable. An option with then: \"flag\" opens the Flag a rating search right after someone votes for it.",
-  "inGame": "next-feature-2",
+  "inGame": "bears-logo",
   "polls": [
+    {
+      "id": "bears-logo",
+      "q": "Bears 1974-1988: which logo should the mod show?",
+      "note": "Sources disagree: SportsLogos lists the bear head as the Bears primary logo until 1989, while the wishbone C was on their helmets the whole time. Since v1.28.5 the mod shows the bear head.",
+      "options": [
+        {
+          "id": "bear-head",
+          "label": "The bear head",
+          "desc": "The bear head as the logo until 1989, then the C (what v1.28.5 shows)"
+        },
+        {
+          "id": "c",
+          "label": "The C",
+          "desc": "The wishbone C from 1974, like the helmets"
+        }
+      ]
+    },
     {
       "id": "browns-move",
       "q": "Regular Football GM: how should the 1996 Browns move work?",
