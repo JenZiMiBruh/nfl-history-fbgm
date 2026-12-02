@@ -6,6 +6,16 @@ Found something off? [Open an issue](https://github.com/JenZiMiBruh/nfl-history-
 
 ---
 
+## v1.28.5 · Dec 1, 2026
+
+**Start a new league to get this update.**
+
+- Logos by era, checked against SportsLogos: 32 team eras that showed the wrong logo now show the real one. Start a new league to see them.
+- Browns 1970-2006: each era's real helmet and facemask (the 1971 Browns showed today's helmet).
+- Lions 1990-2008: royal blue, Honolulu blue, the darker blue and the black outline, each in its own years.
+- Also fixed: Raiders 1964-69 (silver shield), Vikings 1966-84, Steelers 1967-68, Rams 1983-88 and 2016, Chiefs 1967-71, Cowboys 1966, Falcons 1966-89, Cardinals 1970-87, Colts 1997-2003, Chargers 2017-19, Saints 2000-01, Patriots 1971 and Eagles 1987-88.
+- Bears 1966-1989 show the bear head, SportsLogos' primary logo until the C in 1990. Sources disagree on this one, so vote in What's new: bear head or the C?
+
 ## v1.28.4 · Dec 1, 2026
 
 **Start a new league to get this update.**
