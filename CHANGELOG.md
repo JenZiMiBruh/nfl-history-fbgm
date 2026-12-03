@@ -6,6 +6,18 @@ Found something off? [Open an issue](https://github.com/JenZiMiBruh/nfl-history-
 
 ---
 
+## v1.29.0 · Dec 2, 2026
+
+**Start a new league to get this update.**
+
+- Every real Super Bowl logo, I to LXI, now in the main mod (on playoff brackets, banners and the Super Bowl pages).
+- Your league designs its own Super Bowl logos after LXI: a new one every year, different in every league.
+- Championship banners for every champion on the team history pages, in the style of their era (the numerals change lettering with the eras).
+- Real home jerseys for every era on player pages and team history, with the real seasons under each one.
+- Fixed: the Rams' 2016 jersey was their throwback alternate; it is now the navy and gold they wore.
+- Rosters through week 12: trades, signings, injuries and stats.
+- Updated to the newest Football GM (dumbmatter's updates).
+
 ## v1.28.5 · Dec 1, 2026
 
 **Start a new league to get this update.**
