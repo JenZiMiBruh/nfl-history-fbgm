@@ -6,6 +6,14 @@ Found something off? [Open an issue](https://github.com/JenZiMiBruh/nfl-history-
 
 ---
 
+## v1.29.1 · Dec 13, 2026
+
+**Start a new league to get this update.**
+
+- Rosters through week 13: trades, signings, injuries and stats.
+- Fixed: logos for the 1966-69 Browns (the crowned Brownie elf), the 1966-69 Bills (the blue BUFFALO BILLS football), the 1966-77 Jets (the rope oval) and the 1968-69 Bengals (the tiger with its CINCINNATI BENGALS lettering). Thanks for the reports!
+- Fixed: updating could fail with "Command failed: git checkout" and the game would not start. Open NFL History again after this update if it happened to you.
+
 ## v1.29.0 · Dec 2, 2026
 
 **Start a new league to get this update.**
