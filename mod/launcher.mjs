@@ -63,9 +63,14 @@ const run = (cmd, args, opts = {}) => {
   // corepack is a .cmd script on Windows, so it goes through cmd /c (its arguments never contain spaces)
   if (WIN && opts.shell) [cmd, args] = ['cmd', ['/c', cmd, ...args]];
   let out;
-  try { out = execFileSync(cmd, args, { cwd: opts.cwd || DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }); } catch (e) {
-    // say why: "Command failed: git checkout" alone gave no reason in player reports
-    const why = String(e.stderr || '').trim().split(/\r?\n/).filter(Boolean).slice(-3).join(' / ');
+  // HUSKY=0: Football GM's husky git hooks never run for the launcher's own git commands (a failing post-checkout
+  // hook makes the whole checkout fail, silently, as in issues #6 and #8)
+  const env = { ...process.env, HUSKY: '0', ...(opts.env || {}) };
+  try { out = execFileSync(cmd, args, { cwd: opts.cwd || DIR, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 }); } catch (e) {
+    // say why: "Command failed: git checkout" alone gave no reason in player reports. stderr was empty there too,
+    // so stdout (hook messages go there), the exit code and any signal are logged as well
+    const tail = (s) => String(s || '').trim().split(/\r?\n/).filter(Boolean).slice(-3).join(' / ');
+    const why = [tail(e.stderr), tail(e.stdout), e.status != null ? 'exit code ' + e.status : '', e.signal ? 'signal ' + e.signal : ''].filter(Boolean).join(' / ');
     if (why) { log(why); e.message += ' (' + why + ')'; }
     throw e;
   }
@@ -249,9 +254,30 @@ function install(cfg) {
   }
   // Right after the game is stopped, Windows can still hold some of its files for a moment (or antivirus scans them),
   // and the checkout fails on a locked file: wait and try again a few times
+  // A git that crashed earlier leaves index.lock behind, and every later checkout fails on it: a lock older than
+  // a minute belongs to no running git
+  const lock = path.join(GAME, '.git', 'index.lock');
+  try { if (Date.now() - fs.statSync(lock).mtimeMs > 60000) { fs.rmSync(lock, { force: true }); log('removed a stale .git/index.lock'); } } catch { /* no lock */ }
+  // core.hooksPath= : no git hooks at all for this checkout (husky's or any other)
+  const checkout = () => run('git', ['-c', 'core.hooksPath=', 'checkout', '-q', '-f', cfg.base], { cwd: GAME });
+  // Is the copy already at the base with no changed tracked files? (a checkout can report failure after doing its work)
+  const atBase = () => {
+    try {
+      const head = run('git', ['rev-parse', 'HEAD'], { cwd: GAME }).trim();
+      const want = run('git', ['rev-parse', cfg.base + '^{commit}'], { cwd: GAME }).trim();
+      return head === want && !run('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: GAME }).trim();
+    } catch { return false; }
+  };
   for (let i = 1; ; i++) {
-    try { run('git', ['checkout', '-q', '-f', cfg.base], { cwd: GAME }); break; } catch (e) {
-      if (i >= 5) throw e;
+    try { checkout(); break; } catch (e) {
+      if (atBase()) { log('checkout reported a failure but the copy is at the base: carrying on'); break; }
+      if (i >= 5) {
+        // last resort: reset --hard puts the same files in place by another route (no checkout hooks, rewrites the index)
+        log('checkout failed 5 times, trying git reset --hard');
+        try { run('git', ['-c', 'core.hooksPath=', 'reset', '-q', '--hard', cfg.base], { cwd: GAME }); } catch { /* checked below */ }
+        if (atBase()) break;
+        throw e;
+      }
       log(`checkout failed (try ${i} of 5), waiting ${i * 2} s`);
       sleep(i * 2000);
     }
