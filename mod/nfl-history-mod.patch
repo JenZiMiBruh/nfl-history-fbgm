@@ -14428,7 +14428,7 @@ index 260f2eb0c..d1fcee7bf 100644
  				await draft.genOrder(false, conditions);
  			} catch (error) {
 diff --git a/src/worker/core/phase/newPhasePreseason.ts b/src/worker/core/phase/newPhasePreseason.ts
-index c57942477..a8d2e6068 100644
+index c57942477..3e94577fb 100644
 --- a/src/worker/core/phase/newPhasePreseason.ts
 +++ b/src/worker/core/phase/newPhasePreseason.ts
 @@ -47,6 +47,7 @@ import {
@@ -14439,7 +14439,7 @@ index c57942477..a8d2e6068 100644
  
  // When a player changes teams or leaves his team at the start of a new season without a normal signing or release (repeat season, forced historical rosters), his contract just ends before this season
  const endContractBeforeNewSeason = (
-@@ -517,6 +518,77 @@ const newPhasePreseason = async (
+@@ -517,6 +518,83 @@ const newPhasePreseason = async (
  		}
  	}
  
@@ -14499,10 +14499,16 @@ index c57942477..a8d2e6068 100644
 +				await idb.cache.players.put(p);
 +			}
 +		}
-+		// Real jersey numbers for this season (conflicts with teammates are sorted out below)
++		// Real jersey numbers for this season (conflicts with teammates are sorted out below), only on the team he
++		// really wore it for: a draftee or signing on another team would take a teammate's number (issue #19)
 +		for (const p of players) {
 +			const num: string | undefined = (p as any).realJerseys?.[newSeason];
-+			if (num !== undefined && p.tid >= 0 && p.jerseyNumber !== num) {
++			if (
++				num !== undefined &&
++				p.tid >= 0 &&
++				(p as any).realTeams?.[newSeason] === p.tid &&
++				p.jerseyNumber !== num
++			) {
 +				player.setJerseyNumber(p, num, { phase: PHASE.PRESEASON });
 +				await idb.cache.players.put(p);
 +			}
@@ -14517,7 +14523,7 @@ index c57942477..a8d2e6068 100644
  	// Again, so updateValues can happen after new mean/std is calculated
  	local.playerOvrMeanStdStale = true;
  	for (const p of players) {
-@@ -537,6 +609,48 @@ const newPhasePreseason = async (
+@@ -537,6 +615,48 @@ const newPhasePreseason = async (
  
  	local.minFractionDiffs = undefined;
  
@@ -14566,7 +14572,7 @@ index c57942477..a8d2e6068 100644
  	// Handle jersey number conflicts
  	const playersByTeam = Map.groupBy(
  		players.filter((p) => p.tid >= 0),
-@@ -568,10 +682,11 @@ const newPhasePreseason = async (
+@@ -568,10 +688,31 @@ const newPhasePreseason = async (
  				);
  				if (conflicts.length > 1) {
  					// Conflict! Who gets to keep the number? The one with the highest career peak ovr!
@@ -14577,8 +14583,28 @@ index c57942477..a8d2e6068 100644
 +					// NFL history mod: the player who really wore this number this season keeps it
 +					const playerWhoKeepsIt =
 +						conflicts.find(
-+							(p) => (p as any).realJerseys?.[newSeason] === jerseyNumber,
-+						) ?? maxBy(conflicts, (p) => maxBy(p.ratings, "ovr")!.ovr);
++							(p) =>
++								(p as any).realJerseys?.[newSeason] === jerseyNumber &&
++								(p as any).realTeams?.[newSeason] === p.tid,
++						) ??
++						// otherwise seniority: the longest-tenured player on this team keeps it, newcomers change
++						maxBy(conflicts, (p) => {
++							let tenure = 0;
++							let seen = -Infinity;
++							for (let i = p.stats.length - 1; i >= 0; i--) {
++								const row = p.stats[i]!;
++								if (row.playoffs || row.season === seen) {
++									continue;
++								}
++								if (row.tid !== p.tid) {
++									break;
++								}
++								seen = row.season;
++								tenure += 1;
++							}
++							// tie-break: peak ovr
++							return tenure * 1000 + maxBy(p.ratings, "ovr")!.ovr;
++						});
  
  					for (const p of conflicts) {
  						if (p !== playerWhoKeepsIt) {

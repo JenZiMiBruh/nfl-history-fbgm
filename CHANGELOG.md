@@ -6,6 +6,16 @@ Found something off? [Open an issue](https://github.com/JenZiMiBruh/nfl-history-
 
 ---
 
+## v1.30.0 · Dec 23, 2026
+
+**Start a new league to get this update.**
+
+- Rosters through Week 15: trades, signings, injuries, stats and ratings.
+- Fixed: the Steelers' logos now change with every real era (1966, 1967-77, 1978-96, 1997-2001, 2002-11, 2012 on), not one Steelmark for 1967-2001.
+- Fixed: 22 more logo eras the mod had lumped together, each checked against SportsLogos: Bears 1990-2001, Bengals 1997-2003, Cowboys 1967-2001, Broncos 1997-2001, Jaguars 1995-2012, Dolphins 1980-2012, Vikings 1985-2012, 49ers 1996-2008, Seahawks 2002-11.
+- Fixed: Washington's 1982 logo (the season had none and borrowed the 1972-81 one).
+- Fixed: jersey numbers no longer jump around. A player's real number only applies on the team he really wore it for, and when teammates want the same number, the one who has been on the team longest keeps it.
+
 ## v1.29.1 · Dec 13, 2026
 
 **Start a new league to get this update.**
