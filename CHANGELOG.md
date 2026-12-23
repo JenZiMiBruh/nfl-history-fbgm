@@ -6,6 +6,13 @@ Found something off? [Open an issue](https://github.com/JenZiMiBruh/nfl-history-
 
 ---
 
+## v1.30.1 · Dec 23, 2026
+
+**Start a new league to get this update.**
+
+- Fixed: four seasons that still showed the old logo in 1.30.0: Bengals 2004, Jaguars 2013, Dolphins 2013 and 49ers 2009.
+- Fixed: more logos checked era by era against SportsLogos: Chiefs 1966 (the red Missouri map), Dolphins 1966-72 (the original leaping dolphin), Broncos 1993-96 (the bright orange D) and Colts 1984-96 (royal blue).
+
 ## v1.30.0 · Dec 23, 2026
 
 **Start a new league to get this update.**
