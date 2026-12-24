@@ -9,7 +9,9 @@ shot() { "$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device
 
 # Explorer
 shot shots/hero     1280,560  "index.html?shot=hero"
-shot banner         1280,640  "../tools/graphics/banner.html"
+shot banner         1280,640  "index.html?shot=hero"
+# GitHub link preview (Settings > Social preview): JPEG, under 1 MB
+"$CHROME" --headless=new --disable-gpu --hide-scrollbars --virtual-time-budget=12000 --window-size=1280,640 --screenshot="$PWD/assets/social-preview.jpg" "${BASE}../tools/graphics/banner.html" 2>/dev/null; echo "  social-preview"
 shot shots/header   1100,250  "teams.html?shot=header&teams=21"
 shot shots/looks    1100,1290 "teams.html?shot=looks&teams=29,30"
 shot shots/looks2   1100,1590 "teams.html?shot=looks&teams=18"

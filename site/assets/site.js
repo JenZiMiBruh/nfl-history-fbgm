@@ -23,8 +23,10 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ball = `<svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 20C10 4 54 4 62 20 54 36 10 36 2 20Z" fill="#8b4513" stroke="#4a210a" stroke-width="2"/><path d="M14 9c4 6 4 16 0 22M50 9c-4 6-4 16 0 22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M22 20h20M25 16.5v7M29 16.5v7M33 16.5v7M37 16.5v7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 
-  // A jersey in a team's colors: body, numbers, trim
-  function jersey(c, num = '', w = 80) {
+  // A jersey: with o.tid (and o.season, the real season) the team's real home jersey of that season, drawn like the
+  // game's jersey cards (assets/jersey.js), with o.name on the back; otherwise one in the colors c (body, numbers, trim)
+  function jersey(c, num = '', w = 80, o = {}) {
+    if (window.NFLJersey) return window.NFLJersey.svg({ ...o, colors: c, num, w });
     let [body, numc, trim] = c || ['#555', '#fff', '#999'];
     // Numbers must read on the jersey: if the number color is too close to the body, use the trim color instead
     const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000; };
@@ -37,6 +39,8 @@
       ${num !== '' ? `<text x="50" y="78" text-anchor="middle" font-family="Big Shoulders Display,Oswald,Arial Black,sans-serif" font-weight="900" font-size="42" fill="${numc}" stroke="${trim}" stroke-width="1.2" paint-order="stroke">${esc(num)}</text>` : ''}
     </svg>`;
   }
+  // The name on the back: the last name, without Jr., III and the like
+  const lastName = n => { const w = String(n || '').trim().split(/\s+/).filter(x => !/^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(x)); return w.length ? w[w.length - 1] : ''; };
   const ovrColor = o => o >= 80 ? '#2e9e5b' : o >= 70 ? '#6aa33a' : o >= 60 ? '#b3a22c' : o >= 50 ? '#cf8a2e' : '#c2553d';
 
   // Site data: one file per team, fetched when needed. Opened from disk (file://, where fetch is blocked), the
@@ -118,7 +122,7 @@
     t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 4200);
   }
 
-  window.NFLH = { REPO, DL, esc, jersey, ovrColor, data, toast };
+  window.NFLH = { REPO, DL, esc, jersey, lastName, ovrColor, data, toast };
   // The Flag a rating button and search (assets/flag.js), on every page
   const flag = () => { const f = document.createElement('script'); f.src = 'assets/flag.js'; f.defer = true; document.body.append(f); };
   // Capture mode (?shot= on the home, team and draft pages, ?only= on the guides): only the graphic, for the README images

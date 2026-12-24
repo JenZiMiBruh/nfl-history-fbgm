@@ -2,7 +2,7 @@
 // season, franchise legends, retired numbers, and a player card with his rating by season)
 (() => {
   const $ = s => document.querySelector(s);
-  const { esc, jersey, ovrColor, data, toast, REPO } = window.NFLH;
+  const { esc, jersey, lastName, ovrColor, data, toast, REPO } = window.NFLH;
   const range = (a, b) => a === b ? `${a}` : `${a}–${b >= 2026 ? 'now' : b}`;
   let TEAMS = [];
   const cache = {};
@@ -96,7 +96,7 @@
         <a class="rep" data-goatcounter-click="report-logo-team" target="_blank" rel="noopener" href="${REPO}/issues/new?template=logo.yml&team=${encodeURIComponent(T.region + ' ' + T.name)}">Logo or uniform wrong? Report it →</a></div>
         <div class="lookwrap"><button class="arr l" aria-label="Earlier looks" data-d="-1">‹</button><button class="arr r" aria-label="Later looks" data-d="1">›</button>
         <div class="looks">${T.looks.map(l => { const k = num(T, l); return `<div class="look" style="--c:${l.colors[0]}">${l.to >= 2026 ? '<span class="now">Now</span>' : ''}
-          <div class="stage">${l.logo ? `<img src="${l.logo}" alt="" loading="lazy">` : ''}${jersey(l.colors, k.n)}</div>
+          <div class="stage">${l.logo ? `<img src="${l.logo}" alt="" loading="lazy">` : ''}${jersey(l.colors, k.n, 80, { tid: T.tid, season: k.season, name: lastName(k.who) })}</div>
           <div class="info"><div class="yrs">${range(l.from, l.to)}</div><div class="nm">${esc(l.region)} ${esc(l.name)}</div>
             <div class="who">${k.who ? `#${esc(k.n)} <b>${esc(k.who)}</b>` : ''}</div>
             <div class="sw">${l.colors.map(c => `<i style="background:${c}" title="${c}"></i>`).join('')}</div></div></div>`; }).join('')}</div></div>
@@ -128,7 +128,7 @@
       </div>
 
       ${T.retired.length ? `<div class="block" id="t-retired"><div class="bh"><div><h2>Retired numbers</h2><p class="hint">With the mod, numbers retired after your start season are retired when they really were.</p></div></div>
-        <div class="retired">${[...T.retired].sort((a, b) => a.season - b.season).map(x => `<div class="rj">${jersey(T.colors, x.num, 42)}<div><b>${esc(x.text)}</b><small>#${esc(x.num)} · retired ${x.season || ''}</small></div></div>`).join('')}</div></div>` : ''}
+        <div class="retired">${[...T.retired].sort((a, b) => a.season - b.season).map(x => `<div class="rj">${jersey(T.colors, x.num, 42, { tid: T.tid, season: retiredSeason(T, x), name: lastName(x.text) })}<div><b>${esc(x.text)}</b><small>#${esc(x.num)} · retired ${x.season || ''}</small></div></div>`).join('')}</div></div>` : ''}
       <div style="height:80px"></div>
       </div>`;
 
@@ -187,10 +187,16 @@
   const defaultIdx = T => { const n = T.seasons.length, last = T.seasons[n - 1]; return last && last.w + last.l + last.t < 14 && n > 1 ? n - 2 : n - 1; };
   // The jersey number to show on a look: the franchise's best player's number in that era
   function num(T, l) {
-    if (T.tid === 0 && l.from <= 2022 && l.to >= 2004) return { n: '11', who: 'Larry Fitzgerald' }; // Larry's years in Arizona
+    if (T.tid === 0 && l.from <= 2020 && l.to >= 2004) return { n: '11', who: 'Larry Fitzgerald', season: Math.min(Math.max(l.from, 2004), l.to, 2020) }; // Larry's years in Arizona
     let best = null, who = '';
     for (const p of T.players) for (const x of p.s) if (x[0] >= l.from && x[0] <= l.to && x[4] && (!best || x[1] > best[1])) { best = x; who = p.n; }
-    return best ? { n: best[4], who } : { n: '', who: '' };
+    return best ? { n: best[4], who, season: best[0] } : { n: '', who: '', season: l.from };
+  }
+  // The jersey a retired number hangs as: the last season its player wore it here, else the season it was retired
+  function retiredSeason(T, x) {
+    const p = T.players.find(q => q.n === x.text);
+    const s = p && p.s.filter(y => y[4] === x.num);
+    return s && s.length ? s[s.length - 1][0] : x.season;
   }
   const statText = x => { if (x[2] === 'OL') return x[3] + ' games'; const out = []; for (let i = 5; i < x.length; i += 2) out.push(`${Number(x[i]).toLocaleString()} ${x[i + 1]}`); return out.join(' · '); };
   function spark(s, w = 140, h = 30) {
@@ -212,7 +218,7 @@
     const lastNum = [...s].reverse().find(x => x[4]);
     const fitz = p.n === 'Larry Fitzgerald' ? `<div class="egg-fitz"><b>Larry Legend.</b> 17 seasons, all of them in Arizona. <b>17,492</b> receiving yards and <b>1,432</b> catches, both 2nd all-time behind only Jerry Rice. Famous for never dropping the ball and for answering every interview like a kind uncle. Hands: illegal in several states.</div>` : '';
     $('#dcard').innerHTML = `
-      <div class="top">${jersey(T.colors, lastNum ? lastNum[4] : '', 70)}
+      <div class="top">${jersey(T.colors, lastNum ? lastNum[4] : '', 70, { tid: T.tid, season: lastNum ? lastNum[0] : undefined, name: lastName(p.n) })}
         <div><div class="eyebrow">${esc(T.region)} ${esc(T.name)} · ${p.pos}</div><h3>${esc(p.n)}</h3><div style="margin-top:8px">${honors(p)}</div></div>
         <button class="close" aria-label="Close">×</button></div>
       ${fitz}
