@@ -140,6 +140,18 @@ const get = (url) => new Promise((resolve, reject) => https.get(url, { headers: 
   const before = m.schedule.length;
   m.schedule = m.schedule.filter(s => !fresh.some(g => CODE[g.home_team] === s.homeTid && CODE[g.away_team] === s.awayTid));
   console.log(`schedule: ${before} -> ${m.schedule.length} upcoming games`);
+  // The trade deadline (homeTid -3) sits on the schedule before the first game of its day. Once the games of that day
+  // are final it has passed: take it off and put the league after the deadline, as the game itself does when it
+  // reaches it. Left on, a league from the live file opened with the deadline as the next thing to play (Week 9 in
+  // the Week 15 file) and trades still open.
+  const gameDays = m.schedule.filter(s => s.homeTid >= 0).map(s => s.day);
+  const nextDay = gameDays.length ? Math.min(...gameDays) : Infinity;
+  const deadline = m.schedule.find(s => s.homeTid === -3);
+  if (deadline && deadline.day < nextDay) {
+    m.schedule = m.schedule.filter(s => s !== deadline);
+    if (ga.phase === 1) ga.phase = 2; // REGULAR_SEASON -> AFTER_TRADE_DEADLINE
+    console.log(`trade deadline (day ${deadline.day}) has passed: removed from the schedule, phase ${ga.phase}`);
+  }
   m.liveCounted.push(...fresh.map(g => g.game_id));
 
   // ---- rosters, injured reserve and injuries

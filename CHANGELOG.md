@@ -17,6 +17,7 @@ Found something off? [Open an issue](https://github.com/JenZiMiBruh/nfl-history-
   - Fixed: rookie contracts no longer change with the player's mood.
   - Cleaner tables: steadier column widths, clearer sort arrows, long titles wrap instead of being cut off.
 - Real schedules, real rosters, real ratings and all of NFL History's settings work as before.
+- Fixed: the 2027 live league no longer opens with the Week 9 trade deadline still to play. Once the real deadline has passed, the league starts after it, with trades closed like the real NFL.
 
 ## v1.30.1 · Dec 23, 2026
 
