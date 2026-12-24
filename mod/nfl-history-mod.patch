@@ -14210,10 +14210,16 @@ index d7bcf5194..227e6e0eb 100644
  			divs: unwrapGameAttribute(gameAttributes, "divs"),
  			numGames: unwrapGameAttribute(gameAttributes, "numGames"),
 diff --git a/src/worker/core/league/createStream.ts b/src/worker/core/league/createStream.ts
-index 67785f135..f013c50c5 100644
+index 67785f135..354e83d4c 100644
 --- a/src/worker/core/league/createStream.ts
 +++ b/src/worker/core/league/createStream.ts
-@@ -131,7 +131,10 @@ const addLeagueMeta = async ({
+@@ -1,4 +1,5 @@
+ import type { IDBPDatabase, IDBPTransaction } from "@dumbmatter/idb";
++import nflTradeDeadline from "../season/nflTradeDeadline.ts";
+ import {
+ 	draft,
+ 	finances,
+@@ -131,7 +132,10 @@ const addLeagueMeta = async ({
  		lastPlayed: new Date(),
  		startingSeason: g.get("startingSeason"),
  		season: g.get("season"),
@@ -14225,7 +14231,7 @@ index 67785f135..f013c50c5 100644
  	};
  
  	// In case we are importing over an old league
-@@ -1441,6 +1444,7 @@ const beforeDBStream = async ({
+@@ -1441,6 +1445,7 @@ const beforeDBStream = async ({
  	// Update after applying real team info and any other changes in processTeamInfos
  	gameAttributes.teamInfoCache = teams.map((t) => ({
  		abbrev: t.abbrev,
@@ -14233,6 +14239,17 @@ index 67785f135..f013c50c5 100644
  		disabled: t.disabled,
  		imgURL: t.imgURL,
  		imgURLSmall: t.imgURLSmall,
+@@ -1835,6 +1840,10 @@ const afterDBStream = async ({
+ 		g.get("phase") === PHASE.REGULAR_SEASON
+ 	) {
+ 		await season.initInProgressSeason();
++	} else {
++		// NFL history mod: the trade deadline for a league file that starts during the regular season (the live file,
++		// a week picked in the season picker)
++		await nflTradeDeadline();
+ 	}
+ 
+ 	const skipNewPhase = fromFile.gameAttributes?.phase !== undefined;
 diff --git a/src/worker/core/league/loadGameAttributes.ts b/src/worker/core/league/loadGameAttributes.ts
 index 517f4c69a..8f86d3044 100644
 --- a/src/worker/core/league/loadGameAttributes.ts
@@ -15669,6 +15686,96 @@ index 000000000..83b99ff3a
 +};
 +
 +export default nflStartBracket;
+diff --git a/src/worker/core/season/nflTradeDeadline.ts b/src/worker/core/season/nflTradeDeadline.ts
+new file mode 100644
+index 000000000..a6c6ec0b9
+--- /dev/null
++++ b/src/worker/core/season/nflTradeDeadline.ts
+@@ -0,0 +1,84 @@
++import { PHASE } from "../../../common/constants.ts";
++import {
++	isTradeDeadline,
++	TRADE_DEADLINE_TIDS,
++} from "../../../common/specialGames.ts";
++import { idb } from "../../db/index.ts";
++import { g } from "../../util/index.ts";
++import setGameAttributes from "../league/setGameAttributes.ts";
++
++// NFL history mod: a league file that starts during the regular season (the live season, or a week picked in the
++// season picker) comes with its real schedule, so the trade deadline is never added the way it is for a generated
++// schedule. Put it before the first game of its week, as genSchedule does for real schedules, or, when that week is
++// already played, start after the deadline. A deadline still on the schedule from an older file is dropped once its
++// week has been played (it used to be the next thing to play, with trades still open).
++const nflTradeDeadline = async () => {
++	if (g.get("phase") !== PHASE.REGULAR_SEASON) {
++		return;
++	}
++	const tradeDeadline = g.get("tradeDeadline");
++	if (!(tradeDeadline < 1)) {
++		return;
++	}
++
++	const schedule = await idb.cache.schedule.getAll();
++	const games = schedule.filter((game) => game.homeTid >= 0);
++	if (games.length === 0) {
++		return;
++	}
++	const firstDay = Math.min(...games.map((game) => game.day));
++
++	const passed = async () => {
++		await setGameAttributes({ phase: PHASE.AFTER_TRADE_DEADLINE });
++	};
++
++	const marker = schedule.find((game) =>
++		isTradeDeadline(game.homeTid, game.awayTid),
++	);
++	if (marker) {
++		if (marker.day < firstDay) {
++			await idb.cache.schedule.delete(marker.gid);
++			await passed();
++		}
++		return;
++	}
++
++	// The deadline's week, the same way genSchedule places it in a real schedule
++	const real: [number, number, number][] | undefined = (
++		(Object.hasOwn(g, "realSchedules")
++			? (g.get as any)("realSchedules")
++			: undefined) as
++			| Record<number, [number, number, number][]>
++			| undefined
++	)?.[g.get("season")];
++	const numDays =
++		real && real.length > 0
++			? Math.max(...real.map((game) => game[2]))
++			: Math.max(...games.map((game) => game.day));
++	const tradeDeadlineDay = Math.round(tradeDeadline * numDays) + 1;
++
++	if (firstDay > tradeDeadlineDay) {
++		await passed();
++		return;
++	}
++
++	// Insert it before the first game of its week. The schedule plays in the order it is stored, so store it again.
++	const index = schedule.findIndex(
++		(game) => game.homeTid >= 0 && game.day >= tradeDeadlineDay,
++	);
++	if (index < 0) {
++		return;
++	}
++	const rows = schedule.map(({ gid, ...game }) => game);
++	rows.splice(index, 0, {
++		homeTid: TRADE_DEADLINE_TIDS[0],
++		awayTid: TRADE_DEADLINE_TIDS[1],
++		day: schedule[index]!.day,
++	} as (typeof rows)[number]);
++	await idb.cache.schedule.clear();
++	for (const row of rows) {
++		await idb.cache.schedule.add(row as any);
++	}
++};
++
++export default nflTradeDeadline;
 diff --git a/src/worker/core/team/checkRosterSizes.ts b/src/worker/core/team/checkRosterSizes.ts
 index fa0ba9368..fc587818c 100644
 --- a/src/worker/core/team/checkRosterSizes.ts
