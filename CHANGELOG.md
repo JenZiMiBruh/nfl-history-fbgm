@@ -6,6 +6,18 @@ Found something off? [Open an issue](https://github.com/JenZiMiBruh/nfl-history-
 
 ---
 
+## v1.31.0 · Dec 24, 2026
+
+- Updated to the latest Football GM (Dec 24). New from Football GM:
+  - AI teams trade with the depth chart in mind (they move a backup QB they don't need) and draft by roster fit (no more kickers in round 1).
+  - A **Rest in garbage time** option for each team on the roster page.
+  - Reroll or clear a player's progressions in God Mode, a **Draft player** button on prospects' pages, and a jersey number editor.
+  - **All Seasons** and **Peak Season** views on Player Ratings, and **All Seasons** on Team Stats.
+  - No extra point after a game-winning touchdown as time runs out.
+  - Fixed: rookie contracts no longer change with the player's mood.
+  - Cleaner tables: steadier column widths, clearer sort arrows, long titles wrap instead of being cut off.
+- Real schedules, real rosters, real ratings and all of NFL History's settings work as before.
+
 ## v1.30.1 · Dec 23, 2026
 
 **Start a new league to get this update.**

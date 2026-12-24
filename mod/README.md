@@ -24,7 +24,7 @@ git clone https://github.com/zengm-games/zengm.git
 
 ```bash
 cd zengm
-git checkout bda1fa5
+git checkout b3b76f575
 git apply ../nfl-history-fbgm/mod/nfl-history-mod.patch
 ```
 
