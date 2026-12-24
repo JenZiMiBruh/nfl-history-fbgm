@@ -39,7 +39,7 @@
     {
       "id": "next-feature-2",
       "q": "What should come next?",
-      "note": "Round 2. From round 1, the real calendar, named Super Bowls, primetime slots, the live game view and network scoreboards are in the Live Football alpha now. League storylines and a modern look are being built, so they are off the list.",
+      "note": "Round 2. From round 1, the real calendar, named Super Bowls, primetime slots, the live game view and network scoreboards are in the Live Football alpha now.",
       "options": [
         {
           "id": "draft-show",
@@ -57,6 +57,11 @@
           "desc": "The real coach for every team and season, hired and fired on the real dates"
         },
         {
+          "id": "storylines",
+          "label": "League storylines",
+          "desc": "Weekly headlines: hot seats, rivalries, streaks and breakout players"
+        },
+        {
           "id": "pre-1966",
           "label": "Older seasons",
           "desc": "The 1950s and early 1960s, before the AFL"
@@ -65,6 +70,11 @@
           "id": "portraits",
           "label": "More player photos",
           "desc": "Headshots for more past players (4,000+ players and every draft prospect already have one)"
+        },
+        {
+          "id": "modern-ui",
+          "label": "Modern look",
+          "desc": "An optional redesigned interface for the game"
         },
         {
           "id": "future-nfl",
